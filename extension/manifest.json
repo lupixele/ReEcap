@@ -28,7 +28,6 @@
     "host_permissions": [
         "*://info.aec.edu.in/*",
         
-        
     ],
     "content_scripts": [
         {
