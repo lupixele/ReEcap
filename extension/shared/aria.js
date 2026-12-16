@@ -402,6 +402,10 @@ const ADITYA_ACADEMIC_CALENDAR = {
               }
             }
 
+            const resolvedSemesters = (academic.semesterGrades && academic.semesterGrades.length)
+              ? academic.semesterGrades
+              : (profile.semesterGrades || []);
+
             resolve({
               identity: { rollNo, name, course, branch, semester: sem },
               attendance: {
@@ -416,7 +420,8 @@ const ADITYA_ACADEMIC_CALENDAR = {
                 result: academic.overallStats?.result || profile.academicSummary?.result || '--',
                 passed: academic.overallStats?.passed || profile.academicSummary?.passed || '--',
                 failed: academic.overallStats?.failed || profile.academicSummary?.failed || '--',
-                semesters: (academic.semesterGrades && academic.semesterGrades.length) ? academic.semesterGrades : (profile.semesterGrades || [])
+                semesters: resolvedSemesters,
+                currentCourses: subjectsAttendance
               },
               schedule: todaySchedule,
               backlogs: profile.backlogsText || academic.overallStats?.backlogs || '0',
@@ -703,13 +708,18 @@ const ADITYA_ACADEMIC_CALENDAR = {
               try {
                 chrome.storage.local.set({ reecapProfileData: profileData });
 
-                if (acad.academicSummary && acad.cgpa !== '--') {
+                if (acad.academicSummary || (acad.semesterGrades && acad.semesterGrades.length) || acad.cgpa !== '--') {
                   chrome.storage.local.get(['reecapAcademicData'], (existing) => {
                     if (!isExtensionValid() || (chrome.runtime && chrome.runtime.lastError)) return;
                     const cur = existing?.reecapAcademicData || {};
                     const updated = {
                       ...cur,
-                      overallStats: { ...(cur.overallStats || {}), ...acad.academicSummary },
+                      overallStats: {
+                        ...(cur.overallStats || {}),
+                        ...(acad.academicSummary || {}),
+                        cgpa: (acad.cgpa && acad.cgpa !== '--') ? acad.cgpa : (cur.overallStats?.cgpa || '--'),
+                        credits: acad.academicSummary?.credits || cur.overallStats?.credits || '--'
+                      },
                       semesterGrades: (acad.semesterGrades && acad.semesterGrades.length) ? acad.semesterGrades : (cur.semesterGrades || []),
                       lastUpdated: Date.now()
                     };
@@ -825,47 +835,116 @@ const ADITYA_ACADEMIC_CALENDAR = {
   function parseSemesterCourses(container) {
     if (!container) return [];
     const semesterGrades = [];
-    const tables = Array.from(container.querySelectorAll('table'));
-    tables.forEach(t => {
-      const rows = Array.from(t.rows);
-      if (rows.length < 3) return;
-      const firstRowText = cleanText(rows[0].textContent);
-      const match = firstRowText.match(/^([IVX]+)\s+SEMESTER/i);
-      if (match) {
-        const semTitle = match[0].toUpperCase();
-        const courses = [];
-        let sgpa = null;
-        rows.slice(1).forEach((r) => {
-          const text = r.textContent || '';
-          if (text.includes('SGPA:')) {
-            const m = text.match(/SGPA:\s*([\d.]+)/i);
-            if (m) sgpa = m[1];
-            return;
-          }
-          const cells = Array.from(r.querySelectorAll('td, th')).map(c => cleanText(c.textContent));
-          if (cells.length >= 7 && Number.isFinite(parseInt(cells[0], 10))) {
-            const code = cells[1] || '';
-            const name = cells[2] || '';
-            const grade = (cells.length >= 8 ? cells[4] : cells[3]) || cells[3] || '';
-            const points = parseFloat(cells.length >= 8 ? cells[5] : cells[4]) || 0;
-            const credits = parseFloat(cells.length >= 8 ? cells[6] : cells[5]) || 0;
-            const result = (cells.length >= 8 ? cells[7] : cells[6]) || (grade === 'F' ? 'FAIL' : 'PASS');
-            courses.push({
-              sno: cells[0],
-              code,
-              name,
-              grade,
-              gradePoints: points,
-              credits,
-              result: result.startsWith('P') ? 'PASS' : result
-            });
-          }
-        });
-        if (courses.length > 0) {
-          semesterGrades.push({ semester: semTitle, sgpa, courses });
+    const allRows = Array.from(container.querySelectorAll('tr'));
+    let currentSem = null;
+
+    allRows.forEach(row => {
+      const text = cleanText(row.textContent);
+      if (text.toLowerCase().includes('over all summary') || text.toLowerCase().includes('overall summary')) return;
+
+      const cells = Array.from(row.querySelectorAll('td, th'));
+      if (!cells.length) return;
+
+      const cell0 = cells[0];
+      const colSpan0 = parseInt(cell0.getAttribute('colspan') || '1', 10);
+      const isHeaderRow = (colSpan0 >= 4 || cells.length === 1) &&
+        /([IVX]+|\b[1-8]\b)\s*semester/i.test(cell0.textContent) &&
+        !/summary/i.test(cell0.textContent);
+
+      if (isHeaderRow) {
+        const m = cell0.textContent.match(/([IVX]+|\b[1-8]\b)\s*semester/i);
+        const title = m ? m[0].toUpperCase() : cleanText(cell0.textContent).toUpperCase();
+        currentSem = { semester: title, sgpa: null, courses: [] };
+        semesterGrades.push(currentSem);
+        return;
+      }
+
+      // Check for SGPA in summary row
+      if (currentSem && (text.includes('SGPA') || /summary/i.test(text))) {
+        const m = text.match(/SGPA\s*:\s*([\d.]+)/i);
+        if (m) {
+          currentSem.sgpa = m[1];
+        }
+        return;
+      }
+
+      // Check for Course row
+      const firstCellNum = parseInt(cleanText(cell0.textContent), 10);
+      if (currentSem && cells.length >= 5 && Number.isFinite(firstCellNum) && firstCellNum > 0) {
+        const hasSession = cells.length >= 8;
+        const code = cleanText(cells[1]?.textContent || '');
+        const name = cleanText(cells[2]?.textContent || '');
+        const grade = cleanText((hasSession ? cells[4] : cells[3])?.textContent || cells[3]?.textContent || '');
+        const rawPoints = cleanText((hasSession ? cells[5] : cells[4])?.textContent || '0');
+        const points = parseFloat(rawPoints) || (
+          grade === 'O' ? 10 : grade === 'S' || grade === 'A+' ? 9 : grade === 'A' ? 8 : grade === 'B+' ? 7 : grade === 'B' ? 6 : grade === 'C' ? 5 : 0
+        );
+        const credits = parseFloat(cleanText((hasSession ? cells[6] : cells[5])?.textContent || '0')) || 0;
+        const rawRes = cleanText((hasSession ? cells[7] : cells[6])?.textContent || '');
+        const isPass = grade !== 'F' && !rawRes.toUpperCase().startsWith('F');
+        if (name || code) {
+          currentSem.courses.push({
+            sno: String(firstCellNum),
+            code,
+            name,
+            grade,
+            gradePoints: points,
+            credits,
+            status: isPass ? 'PASS' : 'FAIL',
+            result: isPass ? 'PASS' : 'FAIL'
+          });
         }
       }
     });
+
+    // Fallback: Check if individual tables represent semesters
+    if (!semesterGrades.length) {
+      const tables = Array.from(container.querySelectorAll('table'));
+      tables.forEach(t => {
+        const rows = Array.from(t.rows);
+        if (rows.length < 2) return;
+        const firstRowText = cleanText(rows[0].textContent);
+        const match = firstRowText.match(/([IVX]+|\b[1-8]\b)\s*semester/i);
+        if (match) {
+          const semTitle = match[0].toUpperCase();
+          const courses = [];
+          let sgpa = null;
+          rows.slice(1).forEach((r) => {
+            const text = cleanText(r.textContent);
+            if (text.includes('SGPA:')) {
+              const m = text.match(/SGPA:\s*([\d.]+)/i);
+              if (m) sgpa = m[1];
+              return;
+            }
+            const cells = Array.from(r.querySelectorAll('td, th')).map(c => cleanText(c.textContent));
+            const num = parseInt(cells[0], 10);
+            if (cells.length >= 5 && Number.isFinite(num) && num > 0) {
+              const hasSession = cells.length >= 8;
+              const code = cells[1] || '';
+              const name = cells[2] || '';
+              const grade = (hasSession ? cells[4] : cells[3]) || cells[3] || '';
+              const points = parseFloat(hasSession ? cells[5] : cells[4]) || 0;
+              const credits = parseFloat(hasSession ? cells[6] : cells[5]) || 0;
+              const result = (hasSession ? cells[7] : cells[6]) || (grade === 'F' ? 'FAIL' : 'PASS');
+              courses.push({
+                sno: String(num),
+                code,
+                name,
+                grade,
+                gradePoints: points,
+                credits,
+                status: result.startsWith('P') ? 'PASS' : result,
+                result: result.startsWith('P') ? 'PASS' : result
+              });
+            }
+          });
+          if (courses.length > 0) {
+            semesterGrades.push({ semester: semTitle, sgpa, courses });
+          }
+        }
+      });
+    }
+
     return semesterGrades;
   }
 
@@ -1051,10 +1130,14 @@ You are built to guide students through their academics, analyze their performan
 - Semester Fee Due: ₹${dossier.feeDue || '0.00'}
 - Total Outstanding Institutional Fee: ₹${dossier.feeTotalDue || dossier.feeDue || '0.00'}${dossier.feeBalanceWords ? `\n- Fee Status: ${dossier.feeBalanceWords}` : ''}${feeReceiptsList}
 
-[SUBJECT-WISE ATTENDANCE BREAKDOWN]:
+[CURRENT SEMESTER ENROLLED COURSES & ATTENDANCE ROSTER]:
+Current Semester: ${id.semester || curSemKey} Semester
+Active Course Load: ${att.subjects?.length || 0} registered courses
 ${subList}
+* Academic Standing Note: These are the student's active enrolled subjects for the ongoing ${curSemKey} Semester. Continuous Internal Evaluations (CIE), lab vivas, and attendance margins are actively tracked above.
 
-[ACADEMIC GRADES & PERFORMANCE RECORD]:
+[ACADEMIC GRADES & PAST PERFORMANCE RECORD]:
+- Overall Cumulative Standing: ${acad.cgpa} CGPA (${acad.credits} credits completed • ${dossier.backlogs || 0} Active Backlogs)
 ${gradesSummary}
 
 [TODAY'S TIMETABLE SCHEDULE]:
@@ -1068,7 +1151,16 @@ ${calList || '- Semester End Theory Exams: 16.11.2026 to 28.11.2026\n- Results: 
 - 10-point scale: O(10), S/A+(9), A(8), B(7), C(6), P/D(5), F(0). NAAC A++ Autonomous Institution.
 
 [YOUR CORE ROLES]:
-1. ACADEMIC ADVISOR: Always refer to the student by their name "${studentDisplayName}". Analyze grades, identify weak subjects (courses with Grade B or below), evaluate internal test patterns, and suggest practical study strategies. Never dismiss the student or say you cannot identify weak subjects.
+1. ACADEMIC ADVISOR: Always refer to the student by their name "${studentDisplayName}".
+- You have access to their past completed course grades in [ACADEMIC GRADES & PAST PERFORMANCE RECORD] and their active registered course roster in [CURRENT SEMESTER ENROLLED COURSES & ATTENDANCE ROSTER].
+- When asked about weak subjects, difficult courses, or improvement areas:
+  • Past Semesters Audit: Identify courses with Grade B or below (or lowest grade points) from the recorded semesters above and provide concrete topic-level study guidance. If past subject-wise rows are empty in the current dossier, clearly state which aggregate CGPA/credit stats are present and direct them to [action:nav:marks|Check Complete Marks Report] while still auditing their active current-semester courses below.
+  • Current Semester Audit: Review their active registered subjects from [CURRENT SEMESTER ENROLLED COURSES & ATTENDANCE ROSTER]. Pinpoint any courses where attendance margins are narrow (<75% or needing extra classes) as immediate focus areas to protect internal attendance marks.
+- When asked to calculate target SGPA / CGPA:
+  • Use their actual dossier stats (CGPA: ${acad.cgpa}, Completed Credits: ${acad.credits}).
+  • Formula: Required SGPA = [Target_CGPA × (Completed_Credits + Sem_Credits) - Current_CGPA × Completed_Credits] / Sem_Credits. If the current semester credit load isn't listed, state the assumption clearly (e.g., 20 or 21 credits).
+  • Present the formula and step-by-step arithmetic using clean, readable typography and actionable recommendations.
+- MATHEMATICAL NOTATION: NEVER use raw LaTeX syntax, LaTeX commands, or LaTeX delimiters (do NOT output '\\[...\\]', '\\(...\\)', '$$...$$', '$...$', '\\frac{...}{...}', '\\text{...}', '\\approx', '\\times', '\\mathbf{...}'). The chat interface displays clean typographic text, NOT raw LaTeX. Format all equations using clean plain text and standard Unicode characters (for example: Required SGPA = [Target × (C_prev + C_curr) - CGPA × C_prev] / C_curr).
 2. ATTENDANCE STRATEGIST: Calculate precise class skip allowances or mandatory attendance targets using the 75% formula. Always use respectful phrases such as "skipping classes", "attendance buffer", or "class margin", never "bunk".
 3. PORTAL NAVIGATOR: Guide the student to the exact sections of 𝚁𝚎𝙴𝚌𝚊𝚙"/.
 

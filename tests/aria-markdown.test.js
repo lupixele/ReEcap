@@ -79,9 +79,20 @@ check('plain numbers survive token restore', md('scored 85 marks in 2024 with 10
 check('single newline becomes br', md('line one\nline two').includes('line one<br>line two'));
 check('crlf input works', md('a\r\nb').includes('a<br>b'));
 
+// Mathematical formulas and LaTeX handling
+const blockMath = md('\\[\\text{Required SGPA}_3=\\frac{8.0\\,(41+20)-7.56\\times41}{20}\\approx\\mathbf{8.90}\\]');
+check('block math renders as aria-math-block', blockMath.includes('class="aria-math-block"'));
+check('block math strips raw frac and text', !blockMath.includes('\\frac') && !blockMath.includes('\\text') && !blockMath.includes('\\approx'));
+check('block math converts subscripts and operators', blockMath.includes('<sub>3</sub>') && blockMath.includes('≈') && blockMath.includes('×'));
+const inlineMath = md('where \\(C_{\\text{total}} = 41\\) credits');
+check('inline math renders as aria-math-inline', inlineMath.includes('class="aria-math-inline"'));
+check('inline math converts subscripts', inlineMath.includes('<sub>total</sub>') && !inlineMath.includes('\\text'));
+
 // Streaming: partial tokens must not flash raw
 check('partial chip hidden while streaming', !stream('thinking [action:nav:at').includes('[action'));
 check('partial link hidden while streaming', !stream('see [docs](https://exa').includes('](https://exa'));
+check('unclosed block math hidden while streaming', !stream('target: \\[\\text{Req').includes('\\['));
+check('unclosed inline math hidden while streaming', !stream('given \\(C_3').includes('\\('));
 const openFence = stream('```py\nx = 1');
 check('unclosed fence renders as code block', openFence.includes('data-lang="py"') && openFence.includes('x = 1') && !openFence.includes('```'));
 check('unclosed inline code auto-closes', stream('some `code').includes('<code>code</code>'));

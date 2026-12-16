@@ -23,7 +23,8 @@
     },
     "permissions": [
         "storage",
-        "activeTab"
+        "activeTab",
+        "tabs"
     ],
     "host_permissions": [
         "*://info.aec.edu.in/*",
@@ -46,10 +47,6 @@
         {
             "matches": [
                 "*://info.aec.edu.in/*"
-            ],
-            "css": [
-                "shared/tokens.css",
-                "style.css"
             ],
             "js": [
                 "shared/theme.js",

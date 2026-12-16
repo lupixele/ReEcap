@@ -136,7 +136,13 @@ chrome.storage.sync.get(THEME_STORAGE_DEFAULTS, applyStoredTheme);
 // frame. Legacy mode writes no longer trigger a separate appearance mutation.
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'sync') return;
-  const watchedKeys = ['enabled', 'nightTabPreset', 'nightTabRadius', 'nightTabShadow'];
+  if ('enabled' in changes) {
+    if (window === window.top) {
+      window.location.reload();
+    }
+    return;
+  }
+  const watchedKeys = ['nightTabPreset', 'nightTabRadius', 'nightTabShadow'];
   if (!watchedKeys.some(key => key in changes)) return;
   chrome.storage.sync.get(THEME_STORAGE_DEFAULTS, applyStoredTheme);
 });
@@ -145,11 +151,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 // listener above carries the same change to every iframe shortly afterward.
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'REECAP_TOGGLE') {
-    if (msg.enabled) {
-      chrome.storage.sync.get(THEME_STORAGE_DEFAULTS, applyStoredTheme);
-    } else {
-      reecapEnabled = false;
-      clearThemeAttributes();
+    if (window === window.top) {
+      window.location.reload();
     }
   } else if (msg.type === 'REECAP_NIGHTTAB_PRESET' && reecapEnabled) {
     if (reecap.applyTheme) {

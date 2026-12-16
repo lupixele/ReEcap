@@ -26,6 +26,20 @@
   const shadowVal = document.getElementById('shadowVal');
   const statusLabel = document.getElementById('statusLabel');
 
+  function reloadPortalTabs() {
+    try {
+      chrome.tabs.query({}, (tabs) => {
+        if (tabs && tabs.length) {
+          tabs.forEach(tab => {
+            if (tab && tab.id && tab.url && (tab.url.includes('info.aec.edu.in') || tab.url.includes('StudentMaster.aspx') || tab.url.includes('Main.aspx'))) {
+              chrome.tabs.reload(tab.id);
+            }
+          });
+        }
+      });
+    } catch (e) {}
+  }
+
   function sendMessageToPortal(message) {
     try {
       chrome.tabs.query({ url: '*://info.aec.edu.in/*' }, (tabs) => {
@@ -155,8 +169,14 @@
     masterToggle.classList.toggle('is-active', isEnabled);
     statusLabel.textContent = isEnabled ? 'Active' : 'Disabled';
     document.body.classList.toggle('is-enabled', isEnabled);
-    applyAndBroadcast();
-    sendMessageToPortal({ type: 'REECAP_TOGGLE', enabled: isEnabled });
+
+    chrome.storage.sync.set({ enabled: isEnabled }, () => {
+      if (isEnabled) {
+        applyAndBroadcast();
+      }
+      sendMessageToPortal({ type: 'REECAP_TOGGLE', enabled: isEnabled });
+      reloadPortalTabs();
+    });
   });
 
   function updateControls() {

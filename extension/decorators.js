@@ -284,6 +284,14 @@ function handleSuppressedAlert(rawMessage) {
     if (window.self !== window.top) {
       renderInUiErrorCard(info);
     } else {
+      const iframe = document.getElementById('capIframeId');
+      // In the top-level master window (StudentMaster.aspx / Main.aspx),
+      // background AJAX calls (e.g. from AjaxMethods.js or greetings polling) often fail silently on AEC's legacy server.
+      // We must NOT hide the active iframe or break the layout for non-fatal background errors!
+      if (iframe) {
+        console.warn('ReEcap suppressed background AJAX alert in top shell without disrupting active iframe:', (rawMessage || '').slice(0, 160));
+        return;
+      }
       let shellContainer = document.getElementById('reecap-shell-error-container');
       const contentCol = document.getElementById('reecap-content-col');
       if (!shellContainer && contentCol) {
@@ -294,10 +302,8 @@ function handleSuppressedAlert(rawMessage) {
       if (shellContainer) {
         shellContainer.innerHTML = '';
         shellContainer.style.setProperty('display', 'flex', 'important');
-        const iframe = document.getElementById('capIframeId');
         const overview = document.getElementById('reecap-overview');
         const cal = document.getElementById('reecap-calendar-view');
-        if (iframe) iframe.style.setProperty('display', 'none', 'important');
         if (overview) overview.style.setProperty('display', 'none', 'important');
         if (cal) cal.style.setProperty('display', 'none', 'important');
         const pageTitle = document.getElementById('reecap-page-title');
@@ -734,12 +740,16 @@ function initDecorators() {
         if (!body) return 0;
         let maxBottom = 0;
         const selectors = [
+          '#reecap-standalone-backlogs-hub',
+          '.reecap-enhanced-tab',
+          '.overview-card',
           '.reecap-biodata',
           '#reecap-timetable',
           '.reecap-payment-page',
           '.reecap-pane-active',
           '#divProfile_Fees',
           '#divProfile_BioData',
+          '#divProfile_Backlogs',
           '.ajax__tab_container',
           '[id*="TabContainer"]',
           '#tblReport',
@@ -768,7 +778,7 @@ function initDecorators() {
             }
           });
         }
-        return Math.ceil(maxBottom + 16);
+        return Math.max(540, Math.ceil(maxBottom + 24));
       };
 
       const sendAutoResize = () => {
@@ -3903,13 +3913,13 @@ function sendProfileResize() {
     const activePane = document.querySelector('.reecap-pane-active');
     let h = 0;
     if (activePane && activePane.offsetHeight > 0) {
-      h = activePane.offsetHeight + 40;
+      h = Math.max(540, activePane.offsetHeight + 40);
     } else if (bioCard && bioCard.offsetHeight > 0) {
-      h = bioCard.offsetHeight + 40;
+      h = Math.max(540, bioCard.offsetHeight + 40);
     } else if (feeCard && feeCard.offsetHeight > 0) {
-      h = feeCard.offsetHeight + 40;
+      h = Math.max(540, feeCard.offsetHeight + 40);
     } else {
-      h = Math.max(document.body.scrollHeight || 0, 400);
+      h = Math.max(document.body.scrollHeight || 0, 540);
     }
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'REECAP_RESIZE', height: h }, '*');
@@ -4644,24 +4654,25 @@ function rebuildPastSemTab() {
     }
 
     // Identify Semester tables
-    const cell0 = row.querySelector('td');
-    if (cell0 && cell0.colSpan >= 6 && cell0.textContent.includes("Semester") && !cell0.textContent.includes("Summary")) {
+    const cell0 = row.querySelector('td, th');
+    const colSpan0 = cell0 ? parseInt(cell0.getAttribute('colspan') || '1', 10) : 1;
+    if (cell0 && (colSpan0 >= 4 || row.children.length === 1) && /([IVX]+|\b[1-8]\b)\s*semester/i.test(cell0.textContent) && !/summary/i.test(cell0.textContent)) {
       currentSem = { title: cell0.textContent.trim(), subjects: [], summary: {} };
       semesters.push(currentSem);
-    } else if (currentSem && cell0 && cell0.colSpan >= 6 && cell0.textContent.includes("Summary")) {
+    } else if (currentSem && (text.includes("Summary") || text.includes("SGPA:"))) {
       // e.g. "I Semester Summary Passed:N, Failed:N ... SGPA:N.NN"
-      const mSgpa = cell0.textContent.match(/SGPA\s*:\s*([\d.]+)/i);
-      const mPass = cell0.textContent.match(/Passed\s*:\s*(\d+)/i);
-      const mFail = cell0.textContent.match(/Failed\s*:\s*(\d+)/i);
-      const mRes = cell0.textContent.match(/Result\s*:\s*([A-Za-z]+)/i);
+      const mSgpa = text.match(/SGPA\s*:\s*([\d.]+)/i);
+      const mPass = text.match(/Passed\s*:\s*(\d+)/i);
+      const mFail = text.match(/Failed\s*:\s*(\d+)/i);
+      const mRes = text.match(/Result\s*:\s*([A-Za-z]+)/i);
       currentSem.summary = {
-        sgpa: mSgpa ? mSgpa[1] : '--',
-        passed: mPass ? mPass[1] : '--',
-        failed: mFail ? mFail[1] : '--',
-        result: mRes ? mRes[1] : '--'
+        sgpa: mSgpa ? mSgpa[1] : (currentSem.summary?.sgpa || '--'),
+        passed: mPass ? mPass[1] : (currentSem.summary?.passed || '--'),
+        failed: mFail ? mFail[1] : (currentSem.summary?.failed || '--'),
+        result: mRes ? mRes[1] : (currentSem.summary?.result || '--')
       };
-    } else if (currentSem && row.children.length >= 6 && !isNaN(parseInt(row.children[0].textContent.trim(), 10))) {
-      const cells = row.querySelectorAll('td');
+    } else if (currentSem && row.children.length >= 5 && !isNaN(parseInt(row.children[0].textContent.trim(), 10))) {
+      const cells = row.querySelectorAll('td, th');
       const hasSession = cells.length >= 8;
       const code = cells[1]?.textContent.trim() || '';
       const name = cells[2]?.textContent.trim() || '';
@@ -5489,6 +5500,17 @@ if (document.readyState === 'loading') {
 
 // Accurate dynamic content height reporting from inside all child iframes
 if (window.self !== window.top) {
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+    chrome.storage.sync.get({ enabled: true }, (data) => {
+      if (!data || data.enabled === false) return;
+      initChildFrameResizer();
+    });
+  } else {
+    initChildFrameResizer();
+  }
+}
+
+function initChildFrameResizer() {
   document.documentElement.classList.add('reecap-child-frame');
 
   function getTrueContentHeight() {
@@ -5512,6 +5534,8 @@ if (window.self !== window.top) {
     let maxBottom = 0;
     const selectors = [
       '#reecap-standalone-backlogs-hub',
+      '.reecap-enhanced-tab',
+      '.overview-card',
       '.reecap-error-recovery-container',
       '#reecap-fee-services-hub',
       '#reecap-calendar-hub',
@@ -5523,6 +5547,7 @@ if (window.self !== window.top) {
       '.reecap-pane-active',
       '#divProfile_Fees',
       '#divProfile_BioData',
+      '#divProfile_Backlogs',
       '.ajax__tab_container',
       '[id*="TabContainer"]',
       '#tblReport',
@@ -5553,7 +5578,7 @@ if (window.self !== window.top) {
       });
     }
 
-    return Math.max(480, Math.ceil(maxBottom + 16));
+    return Math.max(540, Math.ceil(maxBottom + 24));
   }
 
   function reportIframeHeight() {
@@ -8491,13 +8516,119 @@ function parseMarkdownAndActions(text, options) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
+  const parseMatchingBraces = (str, startIndex) => {
+    if (str[startIndex] !== '{') return null;
+    let depth = 0;
+    for (let i = startIndex; i < str.length; i++) {
+      if (str[i] === '{') depth++;
+      else if (str[i] === '}') {
+        depth--;
+        if (depth === 0) return { content: str.slice(startIndex + 1, i), endIndex: i };
+      }
+    }
+    return null;
+  };
+
+  const unwrapLatexCommands = (s) => {
+    const cmds = ['text', 'mathrm', 'mathbf', 'mathit', 'textbf', 'operatorname'];
+    let out = s;
+    for (const cmd of cmds) {
+      const target = '\\' + cmd;
+      let idx;
+      while ((idx = out.indexOf(target)) !== -1) {
+        let bIdx = idx + target.length;
+        while (bIdx < out.length && /\s/.test(out[bIdx])) bIdx++;
+        if (out[bIdx] !== '{') {
+          out = out.slice(0, idx) + out.slice(bIdx);
+          continue;
+        }
+        const match = parseMatchingBraces(out, bIdx);
+        if (!match) break;
+        out = out.slice(0, idx) + match.content + out.slice(match.endIndex + 1);
+      }
+    }
+    return out;
+  };
+
+  const replaceLatexFractions = (s) => {
+    let out = s;
+    let idx = 0;
+    while ((idx = out.indexOf('\\frac')) !== -1) {
+      const numStart = out.indexOf('{', idx + 5);
+      if (numStart === -1) break;
+      const num = parseMatchingBraces(out, numStart);
+      if (!num) break;
+      const denStart = out.indexOf('{', num.endIndex + 1);
+      if (denStart === -1 || out.slice(num.endIndex + 1, denStart).trim() !== '') break;
+      const den = parseMatchingBraces(out, denStart);
+      if (!den) break;
+
+      const before = out.slice(0, idx);
+      const after = out.slice(den.endIndex + 1);
+      out = `${before}(${num.content}) / (${den.content})${after}`;
+    }
+    return out;
+  };
+
+  const cleanLatexMath = (raw) => {
+    let s = String(raw || '').trim();
+    s = s.replace(/^\\\[\s*/, '').replace(/\s*\\\]$/, '')
+         .replace(/^\\\(\s*/, '').replace(/\s*\\\)$/, '')
+         .replace(/^\$\$\s*/, '').replace(/\s*\$\$$/, '')
+         .replace(/^\$\s*/, '').replace(/\s*\$$/, '');
+
+    s = unwrapLatexCommands(s);
+    s = replaceLatexFractions(s);
+
+    s = s.replace(/\\times/g, ' × ')
+         .replace(/\\cdot/g, ' · ')
+         .replace(/\\approx/g, ' ≈ ')
+         .replace(/\\pm/g, ' ± ')
+         .replace(/\\neq/g, ' ≠ ')
+         .replace(/\\leq?/g, ' ≤ ')
+         .replace(/\\geq?/g, ' ≥ ')
+         .replace(/\\infty/g, ' ∞ ')
+         .replace(/\\[,;!]/g, ' ')
+         .replace(/\\quad/g, ' ')
+         .replace(/\\qquad/g, ' ');
+
+    s = s.replace(/\s*([=+\-×≈≤≥≠])\s*/g, ' $1 ');
+    s = s.replace(/\s*\/\s*/g, ' / ');
+
+    let prev;
+    do {
+      prev = s;
+      s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+      s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+    } while (s !== prev);
+
+    s = s.replace(/_([0-9a-zA-Z])/g, '<sub>$1</sub>');
+    s = s.replace(/\^([0-9a-zA-Z])/g, '<sup>$1</sup>');
+
+    s = s.replace(/\\([a-zA-Z]+)/g, '$1');
+    s = s.replace(/\\/g, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  };
+
   // Incomplete trailing constructs are hidden while streaming so partial
   // tokens never flash as raw text mid-response.
   if (streaming) {
     input = input.replace(/\[(?:action|tool):[^\]\n]*$/i, '');
     input = input.replace(/\[[^\]\n]*\]\([^)\n]*$/, '');
+    input = input.replace(/\\\[[^\]]*$/, '');
+    input = input.replace(/\\\([^)]*$/, '');
+    input = input.replace(/\$\$[^$]*$/, '');
   }
   input = input.replace(/&lt;br\s*\/?&gt;/gi, '\n');
+
+  // Block math expressions: \[ ... \] or $$ ... $$
+  input = input.replace(/\\\[([\s\S]+?)\\\]/g, (m, math) => {
+    return `\n\nTOKEN_MATH_BLOCK_START\n${math}\nTOKEN_MATH_BLOCK_END\n\n`;
+  });
+  input = input.replace(/\$\$([\s\S]+?)\$\$/g, (m, math) => {
+    return `\n\nTOKEN_MATH_BLOCK_START\n${math}\nTOKEN_MATH_BLOCK_END\n\n`;
+  });
 
   // Action chips and tool badges become placeholders so block/inline parsing
   // can never mangle them.
@@ -8527,7 +8658,17 @@ function parseMarkdownAndActions(text, options) {
   };
 
   const renderInline = (line) => {
-    let s = escapeHtml(extractInlineCode(line));
+    let raw = line.replace(/\\\(([\s\S]+?)\\\)/g, (m, math) => {
+      inlineCode.push(`<span class="aria-math-inline">${cleanLatexMath(math)}</span>`);
+      return TOKEN(inlineCode.length - 1);
+    });
+    raw = raw.replace(/(?<!\\)\$([^\$\n]+?)(?<!\\)\$/g, (m, math) => {
+      if (/^\s*\d+(\.\d+)?\s*$/.test(math)) return `$${math}$`;
+      inlineCode.push(`<span class="aria-math-inline">${cleanLatexMath(math)}</span>`);
+      return TOKEN(inlineCode.length - 1);
+    });
+
+    let s = escapeHtml(extractInlineCode(raw));
     s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
       const clean = url.replace(/&amp;/g, '&');
       return /^(https?:|mailto:)/i.test(clean)
@@ -8558,6 +8699,18 @@ function parseMarkdownAndActions(text, options) {
 
   while (i < lines.length) {
     const line = lines[i];
+
+    if (line.trim() === 'TOKEN_MATH_BLOCK_START') {
+      const mathBody = [];
+      i += 1;
+      while (i < lines.length && lines[i].trim() !== 'TOKEN_MATH_BLOCK_END') {
+        mathBody.push(lines[i]);
+        i += 1;
+      }
+      i += 1; // skip TOKEN_MATH_BLOCK_END
+      out.push(`<div class="aria-math-block">${cleanLatexMath(mathBody.join('\n'))}</div>`);
+      continue;
+    }
 
     // Fenced code blocks (an unclosed trailing fence renders as a full block
     // while streaming, so the content never flickers back to raw backticks).
@@ -8645,7 +8798,7 @@ function parseMarkdownAndActions(text, options) {
     const paragraph = [line];
     i += 1;
     while (i < lines.length && /^\s*\S/.test(lines[i])
-      && !/^\s*(#{1,6}\s|```|>|\s*[-*+]\s|\s*\d+[.)]\s|\|)/.test(lines[i])) {
+      && !/^\s*(#{1,6}\s|```|>|\s*[-*+]\s|\s*\d+[.)]\s|\||TOKEN_MATH_BLOCK)/.test(lines[i])) {
       paragraph.push(lines[i]);
       i += 1;
     }
