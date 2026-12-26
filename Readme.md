@@ -1,5 +1,9 @@
 # 𝚁𝚎𝙴𝚌𝚊𝚙"/
 
+> [!IMPORTANT]
+> **Legacy repository — partially discontinued.**
+> This public repository is kept open for **issues and bug reports** only. Legacy release ZIP downloads have been removed. Please install **ReEcap** from the **Chrome Web Store** from now on.
+
 > A modern, clean, and distraction-free academic workstation for Aditya University students (`info.aec.edu.in`).
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-blue.svg)](https://developer.chrome.com/docs/extensions)
@@ -78,22 +82,11 @@ Press `Ctrl + /` anywhere on the portal to slide out your personal AI copilot:
 
 ---
 
-## Quick Install (takes 1 minute)
+## Install
 
-Works on any Chromium browser (**Google Chrome**, **Microsoft Edge**, **Brave**, **Opera**):
+Legacy release ZIPs have been removed from this repository. Please install **ReEcap** from the **Chrome Web Store** once published (the link will be added here).
 
-1. **Download / Clone** this repository:
-   ```bash
-   git clone https://github.com/lupixele/ReEcap.git
-   ```
-   *(Or click **Code → Download ZIP** above and extract it)*.
-2. In your browser, open the extensions page:
-   - Chrome: `chrome://extensions/`
-   - Edge: `edge://extensions/`
-   - Brave: `brave://extensions/`
-3. Turn on **Developer mode** (toggle in the top-right corner).
-4. Click **Load unpacked** and select the `extension/` folder inside this project.
-5. Go to [`https://info.aec.edu.in/aus/`](https://info.aec.edu.in/aus/) — the modernized portal activates automatically!
+If you encounter a bug or want to report an issue with the portal, please open an issue in this repository.
 
 ---
 
