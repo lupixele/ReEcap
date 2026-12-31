@@ -30,4 +30,4 @@ ReEcap is an independent, unofficial project created by `lupel"/` (`https://gith
 ## Contact & Bug Reports
 
 For questions, privacy inquiries, or bug reports, please open an issue at:
-https://github.com/lupixele/ReEcap-legacy/issues
+https://github.com/lupixele/ReEcap/issues

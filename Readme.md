@@ -90,7 +90,7 @@ Clean event dashboard with summary counters and a hover-to-reveal floating navig
 ## Privacy & Support
 
 - **Privacy Policy:** [PRIVACY.md](PRIVACY.md)
-- **Bug Reports & Feedback:** [Open an issue](https://github.com/lupixele/ReEcap-legacy/issues)
+- **Bug Reports & Feedback:** [Open an issue](https://github.com/lupixele/ReEcap/issues)
 - **Author:** Made by [`𝚕𝚞𝚙𝚎𝚕"/`](https://github.com/lupixele)
 
 ---
