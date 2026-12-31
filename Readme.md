@@ -1,106 +1,100 @@
 # 𝚁𝚎𝙴𝚌𝚊𝚙"/
 
+> A clean, modern, and distraction-free interface for Aditya University student portals (**ECAP**, **SABL**, and **Maya**).
+
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20ReEcap-ff6b2c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/reecap/ecoojemgbmdmjmhgkpcgncadggkdiedc)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-2563eb?style=for-the-badge)](https://developer.chrome.com/docs/extensions)
+[![License: RIL v1.0](https://img.shields.io/badge/License-RIL%20v1.0-334155?style=for-the-badge)](LICENSE)
+
 > [!IMPORTANT]
-> **Legacy repository — partially discontinued.**
-> This public repository is kept open for **issues and bug reports** only. Legacy release ZIP downloads have been removed. Please install **ReEcap** from the **Chrome Web Store** from now on.
+> **Install from the Chrome Web Store:** [**Add ReEcap to Chrome**](https://chromewebstore.google.com/detail/reecap/ecoojemgbmdmjmhgkpcgncadggkdiedc)  
+> Legacy ZIP releases have been removed. This public repository remains open for **issues, bug reports**, and the [**Privacy Policy**](PRIVACY.md).
 
-> A modern, clean, and distraction-free academic workstation for Aditya University students (`info.aec.edu.in`).
+**ReEcap** replaces the cluttered Aditya University portal UI with a fast, cohesive dark & light workstation featuring 5 switchable accent themes. Everything runs **100% locally in your browser** — logins, postbacks, form submissions, and fee payments go directly to the official university portals with no external servers or tracking.
 
-[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-blue.svg)](https://developer.chrome.com/docs/extensions)
-[![Browser Support](https://img.shields.io/badge/Browsers-Chrome%20%7C%20Edge%20%7C%20Brave-orange.svg)]()
-[![License: RIL v1.0](https://img.shields.io/badge/License-ReEcap%20Institutional%20License%20v1.0-blue.svg)](LICENSE)
-
-**ReEcap** is a lightweight browser extension that replaces the outdated Aditya University ECAP portal with a fast, modern workstation. Everything runs 100% locally in your browser—your login, attendance records, exam results, and fee payments still go through the official university portal without any middleman or external servers.
-
-> **Scope**: Built and optimized strictly for students. Faculty and employee workflows remain untouched on native university portals.
-
----
-
-## Showcase
-
-### 1. Student Overview Dashboard
-Clean summary of your academic standing: real-time attendance meter, verified 0-backlog status, outstanding fee balance, and today's continuous class schedule with countdowns.
-
-![Student Overview Dashboard](docs/figure4_overview.jpg)
-
----
-
-### 2. Redesigned Login Page
-Modern glassmorphism login card with one-click role selection, native Cloudflare Turnstile verification, and direct links.
-
-![Redesigned Login Page](docs/figure3_login.png)
-
----
-
-### 3. Academic Calendar & Milestone Roadmap
-Full batch schedule for Semesters I through VIII with instant search, countdowns, and real-time status chips (`Completed`, `In Progress`, `Scheduled`).
-
-![Academic Calendar](docs/figure5_themed_calendar.jpg)
-
----
-
-## What Makes ReEcap Better?
-
-### 1. Aria AI Academic Copilot (`Ctrl + /`)
-Press `Ctrl + /` anywhere on the portal to slide out your personal AI copilot:
-- **Attendance Math**: Automatically calculates how many classes you can safely skip without dropping below 75%, or how many you need to attend to recover from a shortage.
-- **SGPA & Performance Advisory**: Analyzes your grade trends and helps you plan target scores.
-- **Quick Navigation Chips**: 1-click jumps directly to Attendance, Marks, Academic Calendar, Fees, or Timetable.
-- **Privacy First**: All personal details (name, roll number, raw marks) are completely scrubbed on your device before queries are processed.
-
-### 2. Live Academic Telemetry
-- **Real-Time Attendance**: Live SVG circular attendance ring showing verified percentage.
-- **Academic Standing**: Instant verification of active backlogs and standing health.
-- **Tuition Fee Ledger**: Transparent outstanding balance card with direct payment action.
-- **Today's Class Schedule**: Real-time continuous timeline paired with countdown banners for upcoming sessions.
-
-### 3. Interactive Class Timetable
-- Multi-period lab and lecture blocks seamlessly merge into single unified cards.
-- Hover over any class to instantly view faculty name, cabin details, and room numbers.
-- Mobile-friendly single-day switcher for quick checks between classes.
-
-### 4. 8-Semester Academic Calendar Roadmap
-- Official batch schedule across Semesters I through VIII with instant search.
-- Live status chips (`Completed`, `In Progress`, `Scheduled`) and countdowns to exams and key academic milestones.
-
-### 5. Clean Dual-Pane Workspace
-- **Zero Nested Scrollbars**: Smooth, independent scrolling for both the sidebar navigation and page content.
-- **Organized Sidebar**: Grouped into 4 neat accordion categories (`Academics`, `Finance`, `Profile`, `Account`) with zero duplicate links.
-- **Dedicated Fee Ledger**: Clean breakdown of semester fees, dues, and payment options without clutter.
-
-### 6. Revaluation Answer-Script PDF Downloader
-- Stitch multi-page scanned revaluation scripts into a clean, downloadable PDF booklet with one click.
-
-### 7. Built-in Theming
-- Ships with the high-contrast **Point** theme as default.
-- Floating quick-switch theme menu to match your aesthetic.
-- Changes apply instantly across the dashboard and all nested pages without reloading.
-
-### 8. 100% Safe & Native
-- **No Broken Buttons**: Preserves all ASP.NET postbacks, form submissions, fee gateways, and captcha verification.
-- **No Annoying Popups**: Replaces disruptive native browser `alert()` popouts with clean in-page toast notifications.
+> **Scope**: Built for students (`info.aec.edu.in`, `sabl.adityauniversity.in`, and upcoming `maya.adityauniversity.in` support). Unofficial project created by [`𝚕𝚞𝚙𝚎𝚕"/`](https://github.com/lupixele).
 
 ---
 
 ## Install
 
-Legacy release ZIPs have been removed from this repository. Please install **ReEcap** from the **Chrome Web Store** once published (the link will be added here).
+Works on **Google Chrome**, **Microsoft Edge**, **Brave**, and other Chromium browsers:
 
-If you encounter a bug or want to report an issue with the portal, please open an issue in this repository.
+1. Open the [**ReEcap Chrome Web Store listing**](https://chromewebstore.google.com/detail/reecap/ecoojemgbmdmjmhgkpcgncadggkdiedc).
+2. Click **Add to Chrome**.
+3. Visit [`info.aec.edu.in/aus/`](https://info.aec.edu.in/aus/) or [`sabl.adityauniversity.in`](https://sabl.adityauniversity.in/) — the redesigned interface activates automatically.
 
 ---
 
-## Keyboard Shortcuts
+## UI Showcase
 
-| Shortcut | Action |
+> All screenshots use anonymized sample data (`Sample Student`, `Alex Rivera`, `25A91A0001`).
+
+### ECAP (`info.aec.edu.in`)
+
+| Overview (Dark Mode) | Overview (Light Mode) |
 | --- | --- |
-| `Ctrl + /` (or `Cmd + /`) | Open / Close Aria AI Copilot |
-| `Escape` | Close Aria drawer, search palette, or dialogs |
-| `Enter` | Send question to Aria |
-| `Shift + Enter` | New line in Aria chat |
+| ![ECAP Student Overview — Dark Mode](docs/screens/ecap-overview.jpg) | ![ECAP Student Overview — Light Mode](docs/screens/ecap-overview-light.jpg) |
+
+| Redesigned Login | Interactive Class Timetable |
+| --- | --- |
+| ![ECAP Login Page](docs/screens/ecap-login.jpg) | ![Interactive Class Timetable](docs/screens/ecap-timetable.jpg) |
+
+| Academic Calendar (Semesters I–VIII) | Fee Receipts |
+| --- | --- |
+| ![Academic Calendar](docs/screens/ecap-calendar.jpg) | ![Fee Receipts](docs/screens/ecap-receipts.jpg) |
+
+#### Course Registration
+![Course Registration](docs/screens/ecap-course-registration.jpg)
+
+---
+
+### SABL (`sabl.adityauniversity.in`)
+
+Clean event dashboard with summary counters and a hover-to-reveal floating navigation dock.
+
+![SABL Home Dashboard](docs/screens/sabl-home.jpg)
+
+---
+
+### Maya (`maya.adityauniversity.in`) — *Rolling out in an upcoming update*
+
+> **Note:** The Chrome Web Store currently serves an earlier published build. The redesigned Maya portal interface below is part of the next scheduled release.
+
+| Clean Site Map | My Maya Dashboard |
+| --- | --- |
+| ![Maya Site Map](docs/screens/maya-sitemap.png) | ![My Maya Dashboard](docs/screens/maya-dashboard.png) |
+
+| Owl Code | Employability |
+| --- | --- |
+| ![Owl Code Dashboard](docs/screens/maya-coding.png) | ![Employability Dashboard](docs/screens/maya-employability.png) |
+
+#### Hackathons & Competitions
+![Maya Hackathons](docs/screens/maya-hackathons.png)
+
+---
+
+## Highlights
+
+- **Dark & Light Modes + 5 Accent Themes** — Switch between **Orange**, **Lime**, **Blue**, **Pink**, and **Yellow** live from the toolbar popup.
+- **Student Overview Dashboard** — Live attendance ring, normalized active backlog count (`0` — *All subjects cleared*), fee balance, today's schedule, and upcoming calendar events.
+- **Subject-Wise Attendance Hints** — Instantly shows how many classes you can safely skip or need to attend to hit the 75% target.
+- **Minimal Color-Coded Timetable** — Merged multi-period lab blocks with faculty, room, and course details on hover/focus.
+- **8-Semester Academic Calendar** — Searchable milestones and holidays with live status chips (`Completed`, `In Progress`, `Scheduled`).
+- **Redesigned Portal Pages** — Login, Bio-Data (with default ID masking), Receipts, Online Payment, Counseling Logs, Course Registration, Marks, Grade Card, and SABL dashboards.
+- **Hover-Only Floating Dock** — Compact bottom navigation bar with expandable route drawers and clean geometric SVG icons.
+- **100% Local & Safe** — Only uses `chrome.storage`. No analytics, no ads, no third-party servers. Preserves native ASP.NET postbacks, Turnstile checks, and payment gateways.
+
+---
+
+## Privacy & Support
+
+- **Privacy Policy:** [PRIVACY.md](PRIVACY.md)
+- **Bug Reports & Feedback:** [Open an issue](https://github.com/lupixele/ReEcap-legacy/issues)
+- **Author:** Made by [`𝚕𝚞𝚙𝚎𝚕"/`](https://github.com/lupixele)
 
 ---
 
 ## License
 
-Released under the **ReEcap Institutional License (RIL v1.0)** — exclusively permitted to college faculty, management, and students for personal, non-commercial educational and administrative convenience. See [LICENSE](LICENSE) for terms and institutional disclaimers.
+Released under the **ReEcap Institutional License (RIL v1.0)** — permitted for students, faculty, and management for personal, non-commercial educational use. See [LICENSE](LICENSE) for full terms.
